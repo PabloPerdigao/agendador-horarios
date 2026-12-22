@@ -9,10 +9,12 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
-@RestController("/agendamentos")
+@RestController
+@RequestMapping("/agendamentos")
 @RequiredArgsConstructor
-public class Agendamentocontroller {
+public class AgendamentoController {
 
     private final AgendamentoService agendamentoService;
 
@@ -23,20 +25,27 @@ public class Agendamentocontroller {
     }
 
     @DeleteMapping // deleta
-    public ResponseEntity<Void> deletarAgendamento(@RequestParam String cliente, @RequestParam LocalDateTime dataHoraAgendamento) {
+    public ResponseEntity<Void> deletarAgendamento(
+            @RequestParam String cliente,
+            @RequestParam LocalDateTime dataHoraAgendamento
+    ) {
 
         agendamentoService.deletarAgendamento(dataHoraAgendamento, cliente);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping  // busca
-    public ResponseEntity<Agendamento> buscarAgendamentosDias(@RequestParam LocalDate data) {
+    public ResponseEntity<List<Agendamento>> buscarAgendamentosDias(@RequestParam LocalDate data) {
         return ResponseEntity.ok().body(agendamentoService.buscarAgendamentosDia(data));
     }
 
 
     @PutMapping // atualiza
-    public ResponseEntity<Agendamento> alterarAgendamento(@RequestParam Agendamento agendamento, @RequestParam String cliente, @RequestParam LocalDateTime dataHoraAgendamento) {
+    public ResponseEntity<Agendamento> alterarAgendamento(
+            @RequestBody Agendamento agendamento,
+            @RequestParam String cliente,
+            @RequestParam LocalDateTime dataHoraAgendamento
+    ) {
         return ResponseEntity.accepted().body(agendamentoService.alterarAgendamento(agendamento, cliente, dataHoraAgendamento));
     }
 }

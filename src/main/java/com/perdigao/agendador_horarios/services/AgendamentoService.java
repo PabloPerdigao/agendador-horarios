@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Objects;
 
 @Service
@@ -19,7 +20,7 @@ public class AgendamentoService {
 
 
         LocalDateTime horaAgendamento = agendamento.getDataHoraAgendamento();
-        LocalDateTime horaFim = agendamento.getDataHoraAgendamento().plusHours(1);
+        LocalDateTime horaFim = agendamento.getDataHoraAgendamento().plusMinutes(30);
 
         Agendamento agendados = agendamentoRepository.findByProcedimentoAndDataHoraAgendamentoBetween(
                 agendamento.getProcedimento(),
@@ -41,7 +42,7 @@ public class AgendamentoService {
 
     }
 
-    public Agendamento buscarAgendamentosDia(LocalDate data) {
+    public List<Agendamento> buscarAgendamentosDia(LocalDate data) {
         LocalDateTime primeiraHoraDia = data.atStartOfDay();
         LocalDateTime ultimaHoraDia = data.atTime(23, 59, 59);
 
@@ -52,7 +53,7 @@ public class AgendamentoService {
 
         Agendamento agenda = agendamentoRepository.findByDataHoraAgendamentoAndCliente(dataHoraAgendamento, cliente);
 
-        if (Objects.nonNull(agenda)) {
+        if (Objects.isNull(agenda)) {
             throw new RuntimeException("Horário não está preenchido");
         }
 
