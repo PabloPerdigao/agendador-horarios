@@ -1,4 +1,4 @@
-package com.perdigao.agendador_horarios.infrastructure.repository.entity;
+package com.perdigao.agendador_horarios.infrastructure.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
