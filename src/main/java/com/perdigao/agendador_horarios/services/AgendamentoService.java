@@ -11,10 +11,10 @@ import java.util.List;
 import java.util.Objects;
 
 @Service
-@RequiredArgsConstructor // injeção de dependência
+@RequiredArgsConstructor // contrutor que permite DI
 public class AgendamentoService {
 
-    private final AgendamentoRepository agendamentoRepository;
+    private final AgendamentoRepository agendamentoRepository; // injeção de dependência
 
     public Agendamento salvarAgendamento(Agendamento agendamento) {
 
@@ -44,7 +44,7 @@ public class AgendamentoService {
 
     public List<Agendamento> buscarAgendamentosDia(LocalDate data) {
         LocalDateTime primeiraHoraDia = data.atStartOfDay();
-        LocalDateTime ultimaHoraDia = data.atTime(23, 59, 59);
+        LocalDateTime ultimaHoraDia = primeiraHoraDia.plusDays(1).toLocalDate().atStartOfDay();
 
         return agendamentoRepository.findByDataHoraAgendamentoBetween(primeiraHoraDia, ultimaHoraDia);
     }
