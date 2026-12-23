@@ -51,13 +51,13 @@ public class AgendamentoService {
 
     public Agendamento alterarAgendamento(Agendamento agendamento, String cliente, LocalDateTime dataHoraAgendamento) {
 
-        Agendamento agenda = agendamentoRepository.findByDataHoraAgendamentoAndCliente(dataHoraAgendamento, cliente);
+        Agendamento agendamentoExistente = agendamentoRepository.findByDataHoraAgendamentoAndCliente(dataHoraAgendamento, cliente);
 
-        if (Objects.isNull(agenda)) {
+        if (Objects.isNull(agendamentoExistente)) {
             throw new RuntimeException("Horário não está preenchido");
         }
 
-        agenda.setId(agenda.getId());
+        agendamentoExistente.setId(agendamentoExistente.getId());
 
         return agendamentoRepository.save(agendamento);
     }
