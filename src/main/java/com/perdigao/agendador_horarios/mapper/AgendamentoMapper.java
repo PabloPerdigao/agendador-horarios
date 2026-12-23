@@ -19,10 +19,10 @@ public interface AgendamentoMapper {
     Agendamento toEntity(AgendamentoRequestDTO dto);
 
     // Entity para ResponseDTO
-    AgendamentoResponseDTO toDto(Agendamento entity);
+    AgendamentoResponseDTO toResponseDTO(Agendamento entity);
 
     // Lista entidades para lista de ResponseDTO
-    List<AgendamentoResponseDTO> toDtoList(
+    List<AgendamentoResponseDTO> toResponseDTOList(
             List<Agendamento> entities
     );
 
