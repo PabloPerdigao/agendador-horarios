@@ -1,10 +1,16 @@
 package com.perdigao.agendador_horarios.controller;
 
-
-import com.perdigao.agendador_horarios.infrastructure.entity.Agendamento;
+import com.perdigao.agendador_horarios.dto.AgendamentoRequestDTO;
+import com.perdigao.agendador_horarios.dto.AgendamentoResponseDTO;
 import com.perdigao.agendador_horarios.services.AgendamentoService;
+
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.format.annotation.DateTimeFormat;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -18,34 +24,74 @@ public class AgendamentoController {
 
     private final AgendamentoService agendamentoService;
 
-    @PostMapping // salvar
-    public ResponseEntity<Agendamento> salvarAgendamento(@RequestBody Agendamento agendamento) {
 
-        return ResponseEntity.ok().body(agendamentoService.salvarAgendamento(agendamento));
+    // CREATE
+    @PostMapping
+    public ResponseEntity<AgendamentoResponseDTO> salvarAgendamento(
+            @RequestBody AgendamentoRequestDTO dto) {
+
+        AgendamentoResponseDTO response =
+                agendamentoService.salvarAgendamento(dto);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(response);
     }
 
-    @DeleteMapping // deleta
-    public ResponseEntity<Void> deletarAgendamento(
-            @RequestParam String cliente,
-            @RequestParam LocalDateTime dataHoraAgendamento
-    ) {
 
-        agendamentoService.deletarAgendamento(dataHoraAgendamento, cliente);
+    // DELETE
+    @DeleteMapping
+    public ResponseEntity<Void> deletarAgendamento(
+
+            @RequestParam String cliente,
+
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime dataHoraAgendamento) {
+
+        agendamentoService.deletarAgendamento(
+                dataHoraAgendamento,
+                cliente
+        );
+
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping  // busca
-    public ResponseEntity<List<Agendamento>> buscarAgendamentosDias(@RequestParam LocalDate data) {
-        return ResponseEntity.ok().body(agendamentoService.buscarAgendamentosDia(data));
+
+    // READ
+    @GetMapping
+    public ResponseEntity<List<AgendamentoResponseDTO>> buscarAgendamentosDia(
+
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate data) {
+
+        List<AgendamentoResponseDTO> response =
+                agendamentoService.buscarAgendamentosDia(data);
+
+        return ResponseEntity.ok(response);
     }
 
 
-    @PutMapping // atualiza
-    public ResponseEntity<Agendamento> alterarAgendamento(
-            @RequestBody Agendamento agendamento,
+    // UPDATE
+    @PutMapping
+    public ResponseEntity<AgendamentoResponseDTO> alterarAgendamento(
+
+            @RequestBody AgendamentoRequestDTO dto,
+
             @RequestParam String cliente,
-            @RequestParam LocalDateTime dataHoraAgendamento
-    ) {
-        return ResponseEntity.accepted().body(agendamentoService.alterarAgendamento(agendamento, cliente, dataHoraAgendamento));
+
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime dataHoraAgendamento) {
+
+        AgendamentoResponseDTO response =
+                agendamentoService.alterarAgendamento(
+                        dto,
+                        cliente,
+                        dataHoraAgendamento
+                );
+
+        return ResponseEntity.ok(response);
     }
+
 }
