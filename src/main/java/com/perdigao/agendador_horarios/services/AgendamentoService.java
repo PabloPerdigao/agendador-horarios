@@ -57,7 +57,11 @@ public class AgendamentoService {
             throw new RuntimeException("Horário não está preenchido");
         }
 
-        agendamentoExistente.setId(agendamentoExistente.getId());
+        agendamentoExistente.setProcedimento(agendamento.getProcedimento());
+        agendamentoExistente.setProfissional(agendamento.getProfissional());
+        agendamentoExistente.setDataHoraAgendamento(agendamento.getDataHoraAgendamento());
+        agendamentoExistente.setCliente(agendamento.getCliente());
+        agendamentoExistente.setContatoCliente(agendamento.getContatoCliente());
 
         return agendamentoRepository.save(agendamento);
     }
