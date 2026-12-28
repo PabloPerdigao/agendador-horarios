@@ -15,25 +15,25 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
 
     // Verifica conflitos de horário
     @Query("""
-        SELECT CASE WHEN COUNT(a) > 0
-            THEN TRUE
-            ELSE FALSE
-        END
-        FROM Agendamento a
-        WHERE a.dataHoraAgendamento > :inicioBusca
-          AND a.dataHoraAgendamento < :fimAgendamento
-          AND (
-                a.profissional = :profissional
-                OR a.cliente = :cliente
-          )
-          AND (
-                :idExcluir IS NULL
-                OR a.id <> :idExcluir
-          )
-    """)
+    SELECT CASE WHEN COUNT(a) > 0
+        THEN TRUE
+        ELSE FALSE
+    END
+    FROM Agendamento a
+    WHERE a.dataHoraAgendamento < :fimNovo
+      AND a.dataHoraFim > :inicioNovo
+      AND (
+            a.profissional = :profissional
+            OR a.cliente = :cliente
+      )
+      AND (
+            :idExcluir IS NULL
+            OR a.id <> :idExcluir
+      )
+""")
     boolean existeConflitoHorario(
-            @Param("inicioBusca") LocalDateTime inicioBusca,
-            @Param("fimAgendamento") LocalDateTime fimAgendamento,
+            @Param("inicioNovo") LocalDateTime inicioNovo,
+            @Param("fimNovo") LocalDateTime fimNovo,
             @Param("profissional") String profissional,
             @Param("cliente") String cliente,
             @Param("idExcluir") Long idExcluir

@@ -22,11 +22,16 @@ public class Agendamento {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String procedimento;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "procedimento_id", nullable = false)
+    private Procedimento procedimento;
 
     private String profissional;
 
     private LocalDateTime dataHoraAgendamento;
+
+    @Column(nullable = false)
+    private LocalDateTime dataHoraFim;
 
     private String cliente;
 

@@ -1,47 +1,52 @@
+
 package com.perdigao.agendador_horarios.services;
 
 import com.perdigao.agendador_horarios.dto.AgendamentoRequestDTO;
 import com.perdigao.agendador_horarios.dto.AgendamentoResponseDTO;
 import com.perdigao.agendador_horarios.infrastructure.entity.Agendamento;
+import com.perdigao.agendador_horarios.infrastructure.entity.Procedimento;
 import com.perdigao.agendador_horarios.infrastructure.repository.AgendamentoRepository;
+import com.perdigao.agendador_horarios.infrastructure.repository.ProcedimentoRepository;
 import com.perdigao.agendador_horarios.mapper.AgendamentoMapper;
-import jakarta.transaction.Transactional;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Objects;
 
 @Service
-@RequiredArgsConstructor // contrutor que permite DI
+@RequiredArgsConstructor
 public class AgendamentoService {
 
     private final AgendamentoRepository agendamentoRepository;
-
+    private final ProcedimentoRepository procedimentoRepository;
     private final AgendamentoMapper agendamentoMapper;
 
-    private static final long DURACAO_AGENDAMENTO_MINUTOS = 30;
 
-//     verifica no intervalo se possui agendamento para o profissional ou cliente
+    // calcula termino atendimento
+    private LocalDateTime calcularHorarioFim(
+            LocalDateTime inicio,
+            Procedimento procedimento
+    ) {
+        return inicio.plusMinutes(procedimento.getDuracaoMinutos());
+    }
+
+
+    // verifica conflitos de horario por profissional ou cliente
     private void validarDisponibilidade(
             AgendamentoRequestDTO dto,
+            LocalDateTime inicio,
+            LocalDateTime fim,
             Long idExcluir
     ) {
 
-        LocalDateTime inicio =
-                dto.dataHoraAgendamento();
-
-        LocalDateTime fim =
-                inicio.plusMinutes(DURACAO_AGENDAMENTO_MINUTOS);
-
-        LocalDateTime inicioBusca =
-                inicio.minusMinutes(DURACAO_AGENDAMENTO_MINUTOS);
-
         boolean existeConflito =
                 agendamentoRepository.existeConflitoHorario(
-                        inicioBusca,
+                        inicio,
                         fim,
                         dto.profissional(),
                         dto.cliente(),
@@ -50,11 +55,11 @@ public class AgendamentoService {
 
         if (existeConflito) {
             throw new IllegalStateException(
-                    "O profissional ou cliente já possui "
-                            + "um agendamento nesse intervalo."
+                    "O profissional ou cliente já possui um agendamento nesse intervalo."
             );
         }
     }
+
 
     // CREATE
     @Transactional
@@ -62,10 +67,28 @@ public class AgendamentoService {
             AgendamentoRequestDTO dto
     ) {
 
-        validarDisponibilidade(dto, null);
+        // busca o procedimento por id
+        Procedimento procedimento =
+                procedimentoRepository.findById(dto.procedimentoId())
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "Procedimento não encontrado."
+                                )
+                        );
+
+
+        LocalDateTime inicio = dto.dataHoraAgendamento();
+
+        LocalDateTime fim =
+                calcularHorarioFim(inicio, procedimento);
+
+        validarDisponibilidade(dto, inicio, fim, null);
 
         Agendamento agendamento =
                 agendamentoMapper.toEntity(dto);
+
+        agendamento.setProcedimento(procedimento);
+        agendamento.setDataHoraFim(fim);
 
         Agendamento salvo =
                 agendamentoRepository.save(agendamento);
@@ -77,8 +100,11 @@ public class AgendamentoService {
     // DELETE
     @Transactional
     public void deletarAgendamento(Long id) {
+
         if (!agendamentoRepository.existsById(id)) {
-            throw new IllegalArgumentException("Agendamento não encontrado.");
+            throw new IllegalArgumentException(
+                    "Agendamento não encontrado."
+            );
         }
 
         agendamentoRepository.deleteById(id);
@@ -87,7 +113,8 @@ public class AgendamentoService {
 
     // READ
     public List<AgendamentoResponseDTO> buscarAgendamentosDia(
-            LocalDate data) {
+            LocalDate data
+    ) {
 
         LocalDateTime primeiraHoraDia =
                 data.atStartOfDay();
@@ -112,7 +139,7 @@ public class AgendamentoService {
             AgendamentoRequestDTO dto
     ) {
 
-        Agendamento agenda =
+        Agendamento agendamento =
                 agendamentoRepository.findById(id)
                         .orElseThrow(() ->
                                 new IllegalArgumentException(
@@ -120,18 +147,33 @@ public class AgendamentoService {
                                 )
                         );
 
-        validarDisponibilidade(dto, id);
+        Procedimento procedimento =
+                procedimentoRepository.findById(dto.procedimentoId())
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "Procedimento não encontrado."
+                                )
+                        );
+
+
+        LocalDateTime inicio = dto.dataHoraAgendamento();
+
+        LocalDateTime fim =
+                calcularHorarioFim(inicio, procedimento);
+
+        validarDisponibilidade(dto, inicio, fim, id);
 
         agendamentoMapper.updateEntityFromDTO(
                 dto,
-                agenda
+                agendamento
         );
 
+        agendamento.setProcedimento(procedimento);
+        agendamento.setDataHoraFim(fim);
+
         Agendamento atualizado =
-                agendamentoRepository.save(agenda);
+                agendamentoRepository.save(agendamento);
 
         return agendamentoMapper.toResponseDTO(atualizado);
     }
-
-
 }
