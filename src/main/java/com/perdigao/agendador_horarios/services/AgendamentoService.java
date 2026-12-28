@@ -5,6 +5,7 @@ import com.perdigao.agendador_horarios.dto.AgendamentoResponseDTO;
 import com.perdigao.agendador_horarios.infrastructure.entity.Agendamento;
 import com.perdigao.agendador_horarios.infrastructure.repository.AgendamentoRepository;
 import com.perdigao.agendador_horarios.mapper.AgendamentoMapper;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -21,29 +22,47 @@ public class AgendamentoService {
 
     private final AgendamentoMapper agendamentoMapper;
 
-    // CREATE
-    public AgendamentoResponseDTO salvarAgendamento(
-            AgendamentoRequestDTO dto) {
+    private static final long DURACAO_AGENDAMENTO_MINUTOS = 30;
 
-        LocalDateTime horaAgendamento =
+//     verifica no intervalo se possui agendamento para o profissional ou cliente
+    private void validarDisponibilidade(
+            AgendamentoRequestDTO dto,
+            Long idExcluir
+    ) {
+
+        LocalDateTime inicio =
                 dto.dataHoraAgendamento();
 
-        LocalDateTime horaFim =
-                horaAgendamento.plusMinutes(30);
+        LocalDateTime fim =
+                inicio.plusMinutes(DURACAO_AGENDAMENTO_MINUTOS);
 
-        Agendamento agendados =
-                agendamentoRepository
-                        .findByProcedimentoAndDataHoraAgendamentoBetween(
-                                dto.procedimento(),
-                                horaAgendamento,
-                                horaFim
-                        );
+        LocalDateTime inicioBusca =
+                inicio.minusMinutes(DURACAO_AGENDAMENTO_MINUTOS);
 
-        if (Objects.nonNull(agendados)) {
-            throw new RuntimeException(
-                    "Horário já está preenchido"
+        boolean existeConflito =
+                agendamentoRepository.existeConflitoHorario(
+                        inicioBusca,
+                        fim,
+                        dto.profissional(),
+                        dto.cliente(),
+                        idExcluir
+                );
+
+        if (existeConflito) {
+            throw new IllegalStateException(
+                    "O profissional ou cliente já possui "
+                            + "um agendamento nesse intervalo."
             );
         }
+    }
+
+    // CREATE
+    @Transactional
+    public AgendamentoResponseDTO salvarAgendamento(
+            AgendamentoRequestDTO dto
+    ) {
+
+        validarDisponibilidade(dto, null);
 
         Agendamento agendamento =
                 agendamentoMapper.toEntity(dto);
@@ -56,14 +75,13 @@ public class AgendamentoService {
 
 
     // DELETE
-    public void deletarAgendamento(
-            LocalDateTime dataHoraAgendamento,
-            String cliente) {
+    @Transactional
+    public void deletarAgendamento(Long id) {
+        if (!agendamentoRepository.existsById(id)) {
+            throw new IllegalArgumentException("Agendamento não encontrado.");
+        }
 
-        agendamentoRepository.deleteByDataHoraAgendamentoAndCliente(
-                dataHoraAgendamento,
-                cliente
-        );
+        agendamentoRepository.deleteById(id);
     }
 
 
@@ -88,24 +106,26 @@ public class AgendamentoService {
 
 
     // UPDATE
+    @Transactional
     public AgendamentoResponseDTO alterarAgendamento(
-            AgendamentoRequestDTO dto,
-            String cliente,
-            LocalDateTime dataHoraAgendamento) {
+            Long id,
+            AgendamentoRequestDTO dto
+    ) {
 
         Agendamento agenda =
-                agendamentoRepository.findByDataHoraAgendamentoAndCliente(
-                        dataHoraAgendamento,
-                        cliente
-                );
+                agendamentoRepository.findById(id)
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "Agendamento não encontrado."
+                                )
+                        );
 
-        if (Objects.isNull(agenda)) {
-            throw new RuntimeException(
-                    "Horário não está preenchido"
-            );
-        }
+        validarDisponibilidade(dto, id);
 
-        agendamentoMapper.updateEntityFromDTO(dto, agenda);
+        agendamentoMapper.updateEntityFromDTO(
+                dto,
+                agenda
+        );
 
         Agendamento atualizado =
                 agendamentoRepository.save(agenda);

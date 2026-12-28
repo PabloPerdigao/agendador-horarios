@@ -39,19 +39,11 @@ public class AgendamentoController {
 
 
     // DELETE
-    @DeleteMapping
+    @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletarAgendamento(
+            @PathVariable Long id) {
 
-            @RequestParam String cliente,
-
-            @RequestParam
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-            LocalDateTime dataHoraAgendamento) {
-
-        agendamentoService.deletarAgendamento(
-                dataHoraAgendamento,
-                cliente
-        );
+        agendamentoService.deletarAgendamento(id);
 
         return ResponseEntity.noContent().build();
     }
@@ -73,23 +65,13 @@ public class AgendamentoController {
 
 
     // UPDATE
-    @PutMapping
+    @PutMapping("/{id}")
     public ResponseEntity<AgendamentoResponseDTO> alterarAgendamento(
-
-            @RequestBody AgendamentoRequestDTO dto,
-
-            @RequestParam String cliente,
-
-            @RequestParam
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-            LocalDateTime dataHoraAgendamento) {
+            @PathVariable Long id,
+            @RequestBody AgendamentoRequestDTO dto) {
 
         AgendamentoResponseDTO response =
-                agendamentoService.alterarAgendamento(
-                        dto,
-                        cliente,
-                        dataHoraAgendamento
-                );
+                agendamentoService.alterarAgendamento(id, dto);
 
         return ResponseEntity.ok(response);
     }
